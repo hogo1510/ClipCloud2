@@ -8,7 +8,6 @@ import java.io.*;
 import java.net.InetSocketAddress;
 import org.ClipCloud.Save2File;
 import java.nio.charset.StandardCharsets;
-import java.util.Scanner;
 
 
 public class HttpServer {
@@ -56,45 +55,28 @@ public class HttpServer {
                     String requestData = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
                     System.out.println("Ontvangen data: " + requestData);
 
-                    // Maak een nieuw bericht object
-                    JsonObject newMessage = new JsonObject();
-                    newMessage.addProperty("content", requestData);
-                    newMessage.addProperty("timestamp", System.currentTimeMillis() / 1000);
-
-                    // Lees bestaande berichten of maak nieuwe array
-                    JsonArray messages;
-                    String existingData = getData("test");
-                    if (existingData == null || existingData.trim().isEmpty()) {
-                        messages = new JsonArray();
-                    } else {
-                        try {
-                            messages = gson.fromJson(existingData, JsonArray.class);
-                        } catch (JsonSyntaxException e) {
-                            System.out.println("Ongeldige JSON, nieuwe array aangemaakt");
-                            messages = new JsonArray();
-                        }
-                    }
-
-                    // Voeg nieuw bericht toe
-                    messages.add(newMessage);
-
-                    // Sla op als JSON
-                    String jsonToSave = gson.toJson(messages);
-                    Save2File.save(jsonToSave);
+                    // Sla op als los bestand (max. 10, oudste wordt overschreven)
+                    JsonObject saved = Save2File.save(requestData);
 
                     // Stuur response terug naar PHP
-                    String response = "{\"status\":\"success\",\"message\":\"Bericht ontvangen\"}";
-                    exchange.getResponseHeaders().set("Content-Type", "application/json");
-                    exchange.sendResponseHeaders(200, response.getBytes().length);
+                    JsonObject body = new JsonObject();
+                    body.addProperty("status", "success");
+                    body.addProperty("message", "Bericht ontvangen");
+                    body.addProperty("id", saved.get("id").getAsLong());
+                    byte[] response = gson.toJson(body).getBytes(StandardCharsets.UTF_8);
+                    exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
+                    exchange.sendResponseHeaders(200, response.length);
                     try (OutputStream os = exchange.getResponseBody()) {
-                        os.write(response.getBytes());
+                        os.write(response);
                     }
 
                 } catch (Exception e) {
-                    String error = "{\"error\":\"" + e.getMessage() + "\"}";
-                    exchange.sendResponseHeaders(500, error.getBytes().length);
+                    JsonObject err = new JsonObject();
+                    err.addProperty("error", String.valueOf(e.getMessage()));
+                    byte[] error = gson.toJson(err).getBytes(StandardCharsets.UTF_8);
+                    exchange.sendResponseHeaders(500, error.length);
                     try (OutputStream os = exchange.getResponseBody()) {
-                        os.write(error.getBytes());
+                        os.write(error);
                     }
                 }
             } else {
@@ -103,62 +85,21 @@ public class HttpServer {
         }
     }
 
-    static String FilePath = "src/main/java/org/ClipCloud/berichten/";
-
-    public static String getData(String fileName) {
-        StringBuilder data = new StringBuilder();
-        try {
-            File myObj = new File(FilePath+fileName);
-            Scanner myReader = new Scanner(myObj);
-            while (myReader.hasNextLine()) {
-                data.append(myReader.nextLine()).append("\n"); // Voeg elke regel toe aan de StringBuilder
-            }
-            myReader.close();
-        } catch (FileNotFoundException e) {
-            System.out.println("An error occurred.");
-            e.printStackTrace();
-            return null; // Retourneer null als er een fout optreedt
-        }
-        return data.toString(); // Retourneer de gelezen data als string
-    }
-
-
     static class GetHandler implements HttpHandler {
+        private static final Gson gson = new Gson();
+
         @Override
         public void handle(HttpExchange exchange) throws IOException {
             try {
-                // 1. Lees bestand
-                String fileName = Save2File.getFilename();
-                String fileContent = getData(fileName);
+                // Laatste 10 berichten, nieuwste eerst
+                JsonArray messages = new JsonArray();
+                Save2File.readAll().forEach(messages::add);
 
-                // 2. Valideer en corrigeer content
-                if (fileContent == null || fileContent.trim().isEmpty()) {
-                    fileContent = "[]"; // Standaard lege array
-                } else {
-                    // Verwijder mogelijk BOM of extra karakters
-                    fileContent = fileContent.trim();
-
-                    // Zorg dat het met [ begint en eindigt met ]
-                    if (!fileContent.startsWith("[")) {
-                        fileContent = "[" + fileContent + "]";
-                    }
-                }
-
-                // 3. Valideer JSON
-                try {
-                    JsonParser.parseString(fileContent);
-                } catch (JsonSyntaxException e) {
-                    System.err.println("Ongeldige JSON gevonden, reset naar lege array");
-                    fileContent = "[]";
-                }
-
-                // 4. Stuur response
-                exchange.getResponseHeaders().set("Content-Type", "application/json");
+                exchange.getResponseHeaders().set("Content-Type", "application/json; charset=UTF-8");
                 exchange.getResponseHeaders().set("Access-Control-Allow-Origin", "*");
 
-                byte[] responseBytes = fileContent.getBytes(StandardCharsets.UTF_8);
+                byte[] responseBytes = gson.toJson(messages).getBytes(StandardCharsets.UTF_8);
                 exchange.sendResponseHeaders(200, responseBytes.length);
-
                 try (OutputStream os = exchange.getResponseBody()) {
                     os.write(responseBytes);
                 }

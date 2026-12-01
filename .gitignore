@@ -36,3 +36,5 @@ build/
 
 ### Mac OS ###
 .DS_Store
+### ClipCloud: opgeslagen berichten ###
+src/main/java/org/ClipCloud/berichten/
