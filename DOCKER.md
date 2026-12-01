@@ -6,8 +6,8 @@ ClipCloud bestaat uit twee delen, elk in een eigen container:
 
 | Onderdeel | Wat | Container | Poort |
 |-----------|-----|-----------|-------|
-| Backend   | Java `org.ClipCloud.server.HttpServer` (gson); slaat berichten op als `0000.json`, `0001.json`, … in `src/main/java/org/ClipCloud/berichten/` | `clipcloud-backend` | 8000 (alleen intern) |
-| Frontend  | PHP (`index.php`, `succes.php`) op Apache; praat met de backend | `clipcloud-frontend` | 80 |
+| Backend   | Java `org.ClipCloud.server.HttpServer` (gson); slaat de laatste 10 berichten op als `0.json` t/m `9.json` in `src/main/java/org/ClipCloud/berichten/` (of `DATA_DIR`) | `clipcloud-backend` | 8000 (alleen intern) |
+| Frontend  | PHP (`index.php`, `api.php`, `auth.php`) op Apache; praat met de backend en regelt het koppelen van apparaten | `clipcloud-frontend` | 80 |
 
 ## Bestanden
 
@@ -37,7 +37,17 @@ docker compose logs -f backend
 
 ## Dingen die je moet weten
 
-- **Stacktrace na elke POST**: `PostHandler` probeert het bestand `test` te lezen (`getData("test")`), dat niet bestaat. Dat geeft een `FileNotFoundException` in de logs. Opslaan werkt wel. Deze fout zat al in de code en komt niet door Docker.
-- **Elke post maakt een nieuw JSON-bestand aan** (`0000.json`, `0001.json`, …). Na `9999.json` kan er niets meer worden opgeslagen.
+- **Zet `CLIPCLOUD_PIN` en `CLIPCLOUD_SECRET` op de frontend-container**, bijvoorbeeld in `docker-compose.yml`:
+  ```yaml
+  frontend:
+    environment:
+      CLIPCLOUD_PIN: "kies-een-pincode"
+      CLIPCLOUD_SECRET: "lange-willekeurige-tekst"   # bv. uitvoer van: openssl rand -hex 32
+  ```
+  Zonder pincode kun je geen eerste apparaat koppelen. Zonder secret worden alle apparaten ontkoppeld zodra de container opnieuw wordt aangemaakt.
+- **De backend zelf heeft geen koppeling.** Laat poort 8000 dus intern (zoals nu): alleen de frontend mag hem bereiken.
+
+- **Maximaal 10 berichten**: elk bericht is een eigen bestand (`0.json` t/m `9.json`); het elfde overschrijft het oudste.
+- **Oude bestanden** (`0000.json`, `0001.json`, … uit de vorige versie) worden genegeerd en kun je uit het volume verwijderen.
 - **Bestanden in de datamap zijn eigendom van root**, omdat de container als root draait.
 - **Na een codewijziging opnieuw bouwen** met `docker compose up -d --build` in `~/services/infra/clipcloud`.
