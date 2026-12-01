@@ -27,7 +27,7 @@ Zonder die env var werkt alles lokaal zoals voorheen. In Docker staat hij op `ht
 
 ## Deployment
 
-Het compose-bestand staat in `~/services/infra/clipcloud/docker-compose.yml` (zie de README daar). Het bouwt vanuit deze repo:
+Het compose-bestand staat in `~/services/infra/clipcloud/docker-compose.yml` (zie de README daar). Het bouwt vanuit deze repo. Een Tailscale-sidecar maakt de frontend bereikbaar als **http://clipcloud** in het tailnet:
 
 ```bash
 cd ~/services/infra/clipcloud

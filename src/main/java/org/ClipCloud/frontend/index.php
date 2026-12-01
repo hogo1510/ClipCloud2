@@ -161,13 +161,12 @@
 
         if (!empty($message)) {
             $url = (getenv('BACKEND_URL') ?: 'http://localhost:8000') . '/post';
-            $data = ['message' => $message];
-
+            // Stuur het bericht als platte tekst: de Java-backend slaat de body letterlijk op
             $options = [
                 'http' => [
-                    'header'  => "Content-type: application/x-www-form-urlencoded\r\n",
+                    'header'  => "Content-type: text/plain; charset=UTF-8\r\n",
                     'method'  => 'POST',
-                    'content' => http_build_query($data),
+                    'content' => $message,
                 ],
             ];
 
