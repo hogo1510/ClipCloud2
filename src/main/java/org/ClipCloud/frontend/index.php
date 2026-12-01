@@ -160,7 +160,7 @@
         $message = $_POST['message'] ?? '';
 
         if (!empty($message)) {
-            $url = 'http://localhost:8000/post';
+            $url = (getenv('BACKEND_URL') ?: 'http://localhost:8000') . '/post';
             $data = ['message' => $message];
 
             $options = [

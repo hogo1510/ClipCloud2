@@ -1,4 +1,5 @@
 <?php
+$backendUrl = getenv('BACKEND_URL') ?: 'http://localhost:8000';
 // Functie om HTTP requests te maken
 function makeHttpRequest($url, $method = 'GET', $data = null, $headers = []) {
     $options = [
@@ -33,7 +34,7 @@ $messages = [];
 if (!empty($receivedMessage)) {
     // Verstuur bericht naar Java backend
     $postResponse = makeHttpRequest(
-        'http://localhost:8000/post',
+        $backendUrl . '/post',
         'POST',
         $receivedMessage,
         ['Content-Type: text/plain']
@@ -44,7 +45,7 @@ if (!empty($receivedMessage)) {
 
 // Haal alle berichten op van Java backend
 $getResponse = makeHttpRequest(
-    'http://localhost:8000/get',
+    $backendUrl . '/get',
     'GET',
     null,
     ['Accept: application/json']
