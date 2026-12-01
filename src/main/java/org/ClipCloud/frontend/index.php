@@ -1,232 +1,150 @@
+<?php
+require __DIR__ . '/auth.php';
+
+$pairError = null;
+
+// Koppelen via de QR-code (?code=123456) of via het formulier
+$codeAttempt = $_GET['code'] ?? ($_POST['pair_code'] ?? null);
+if ($codeAttempt !== null && !cc_is_paired()) {
+    $result = cc_try_pair((string) $codeAttempt);
+    if ($result === 'ok') {
+        header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
+        exit;
+    }
+    $pairError = $result;
+} elseif (isset($_GET['code'])) {
+    // Al gekoppeld: code uit de adresbalk halen
+    header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?'));
+    exit;
+}
+
+$paired = cc_is_paired();
+
+// Versturen zonder JavaScript: gewoon formulier, daarna terug naar de pagina
+if ($paired && $_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['message'])) {
+    $ok = trim($_POST['message']) !== '' && cc_send($_POST['message']);
+    header('Location: ' . strtok($_SERVER['REQUEST_URI'], '?') . ($ok ? '?sent=1' : '?failed=1'));
+    exit;
+}
+
+$messages = $paired ? cc_messages() : null;
+?>
 <!DOCTYPE html>
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tekst Posten</title>
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            margin: 0;
-            padding: 20px;
-        }
-
-        .container {
-            width: 100%;
-            max-width: 600px;
-            background-color: white;
-            border-radius: 12px;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
-            padding: 30px;
-            box-sizing: border-box;
-        }
-
-        h1 {
-            color: #333;
-            text-align: center;
-            margin-bottom: 25px;
-            font-weight: 600;
-        }
-
-        .input-container {
-            position: relative;
-            margin-bottom: 20px;
-        }
-
-        .input-field {
-            width: 100%;
-            min-height: 150px;
-            padding: 15px;
-            border: 2px solid #e0e0e0;
-            border-radius: 8px;
-            font-size: 16px;
-            resize: vertical;
-            transition: border-color 0.3s, box-shadow 0.3s;
-            font-family: inherit;
-        }
-
-        .input-field:focus {
-            outline: none;
-            border-color: #4a90e2;
-            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.2);
-        }
-
-        .input-field::placeholder {
-            color: #aaa;
-        }
-
-        .post-button {
-            background: linear-gradient(135deg, #4a90e2 0%, #3a7bd5 100%);
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            font-size: 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            width: 100%;
-            font-weight: 600;
-            transition: transform 0.2s, box-shadow 0.2s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .post-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-        }
-
-        .post-button:active {
-            transform: translateY(0);
-        }
-
-        .post-button:focus {
-            outline: none;
-            box-shadow: 0 0 0 3px rgba(74, 144, 226, 0.4);
-        }
-
-        .counter {
-            text-align: right;
-            color: #888;
-            font-size: 14px;
-            margin-top: 5px;
-        }
-
-        .post-feedback {
-            text-align: center;
-            margin-top: 20px;
-            padding: 10px;
-            border-radius: 5px;
-            opacity: 0;
-            transition: opacity 0.3s;
-        }
-
-        .success {
-            background-color: #d4edda;
-            color: #155724;
-            opacity: 1;
-        }
-
-        .error {
-            background-color: #f8d7da;
-            color: #721c24;
-            opacity: 1;
-        }
-
-        /* Nieuwe styling voor volgende pagina knop */
-        .next-page-container {
-            margin-top: 20px;
-            text-align: center;
-            animation: fadeIn 0.5s ease-out;
-        }
-
-        .next-page-button {
-            background: linear-gradient(135deg, #28a745 0%, #218838 100%);
-            color: white;
-            border: none;
-            padding: 12px 25px;
-            font-size: 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            text-decoration: none;
-            display: inline-block;
-            transition: all 0.3s;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-
-        .next-page-button:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0, 0, 0, 0.15);
-            text-decoration: none;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0F1216" media="(prefers-color-scheme: dark)">
+    <meta name="referrer" content="no-referrer">
+    <title>ClipCloud</title>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div class="container">
-    <h1>Deel je gedachten</h1>
 
-    <?php
-    $showNextButton = false;
-    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-        $message = $_POST['message'] ?? '';
+<header class="top">
+    <a class="brand" href="./">
+        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7Z"/></svg>
+        ClipCloud
+    </a>
+    <?php if ($paired): ?>
+        <button class="btn btn-quiet btn-small" id="pairOpen" type="button">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>
+            <span>Apparaat koppelen</span>
+        </button>
+    <?php endif; ?>
+</header>
 
-        if (!empty($message)) {
-            $url = (getenv('BACKEND_URL') ?: 'http://localhost:8000') . '/post';
-            // Stuur het bericht als platte tekst: de Java-backend slaat de body letterlijk op
-            $options = [
-                'http' => [
-                    'header'  => "Content-type: text/plain; charset=UTF-8\r\n",
-                    'method'  => 'POST',
-                    'content' => $message,
-                ],
-            ];
+<?php if (!$paired): ?>
+<!-- ================= Koppelscherm ================= -->
+<main class="pair-screen">
+    <h1>Koppel dit apparaat</h1>
+    <p class="lead">Je berichten zijn alleen te zien op apparaten die je zelf hebt gekoppeld.</p>
+    <p class="lead">Open ClipCloud op een gekoppeld apparaat, kies <strong>Apparaat koppelen</strong> en scan de QR-code. Of vul hieronder de code in die je daar ziet.</p>
 
-            $context = stream_context_create($options);
-            $result = @file_get_contents($url, false, $context);
-
-            if ($result !== false) {
-                echo '<div class="post-feedback success">Bericht succesvol naar Java-server gestuurd: '.htmlspecialchars($result).'</div>';
-                $showNextButton = true;
-            } else {
-                echo '<div class="post-feedback error">Fout: Java-server niet bereikbaar</div>';
-            }
-        } else {
-            echo '<div class="post-feedback error">Voer eerst een bericht in</div>';
-        }
-    }
-    ?>
-
-    <form method="POST" action="">
-        <div class="input-container">
-            <textarea class="input-field" name="message" placeholder="Schrijf hier je bericht..." id="messageInput"><?= isset($_POST['message']) ? htmlspecialchars($_POST['message']) : '' ?></textarea>
-            <div class="counter"><span id="charCount">0</span>/500</div>
-        </div>
-
-        <button type="submit" class="post-button" id="postButton">Plaats bericht</button>
+    <form method="POST" action="./" class="pair-form">
+        <label for="pairCode">Koppelcode of pincode</label>
+        <input id="pairCode" name="pair_code" inputmode="numeric" autocomplete="one-time-code"
+               autofocus required placeholder="123456">
+        <button class="btn btn-primary" type="submit">Koppelen</button>
     </form>
 
-    <?php if ($showNextButton): ?>
-        <div class="next-page-container">
-            <a href="succes.php" class="next-page-button" id="nextButton">Naar bericht →</a>
-        </div>
+    <?php if ($pairError === 'wrong'): ?>
+        <p class="notice notice-err" role="alert">Deze code klopt niet of is verlopen. Een koppelcode is 2 minuten geldig; vraag een nieuwe op het gekoppelde apparaat.</p>
+    <?php elseif ($pairError === 'locked'): ?>
+        <p class="notice notice-err" role="alert">Te veel foute pogingen. Probeer het over <?= max(1, (int) ceil(cc_locked_for() / 60)) ?> minuut opnieuw.</p>
+    <?php elseif ($pairError === 'nopin'): ?>
+        <p class="notice notice-err" role="alert">Deze code klopt niet of is verlopen.</p>
     <?php endif; ?>
-</div>
+
+    <?php if (cc_pin() === null): ?>
+        <p class="notice notice-info">Eerste apparaat? Er is nog geen pincode ingesteld. Zet <code>CLIPCLOUD_PIN</code> in de omgeving van de frontend-container en koppel dit apparaat daarmee.</p>
+    <?php else: ?>
+        <p class="hint-text">Eerste apparaat? Gebruik de pincode die bij de server is ingesteld.</p>
+    <?php endif; ?>
+</main>
+
+<?php else: ?>
+<!-- ================= App ================= -->
+<main class="layout">
+
+    <section class="compose" aria-labelledby="composeTitle">
+        <h2 id="composeTitle" class="visually-hidden">Nieuw bericht</h2>
+        <form method="POST" action="./" id="sendForm" class="compose-form">
+            <textarea name="message" id="messageInput" aria-label="Bericht"
+                      placeholder="Plak een tekst, link of code…" autocomplete="off" spellcheck="false"></textarea>
+            <div class="compose-bar">
+                <button type="button" class="btn btn-quiet btn-small" id="pasteButton" hidden>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
+                    Plakken uit klembord
+                </button>
+                <span class="char-count" id="charCount" aria-live="polite"></span>
+            </div>
+            <button type="submit" class="btn btn-primary btn-send" id="sendButton">Plaats bericht</button>
+            <p class="form-error" id="sendError" role="alert" hidden></p>
+        </form>
+    </section>
+
+    <section class="latest" id="latest" aria-live="polite" aria-labelledby="latestTitle">
+        <h2 id="latestTitle" class="visually-hidden">Laatste bericht</h2>
+        <!-- gevuld door app.js -->
+    </section>
+
+    <section class="history" aria-labelledby="historyTitle">
+        <div class="history-head">
+            <h2 id="historyTitle">Eerder</h2>
+            <span class="counter" id="counter" title="ClipCloud bewaart de laatste 10 berichten"></span>
+        </div>
+        <ol class="history-list" id="historyList"></ol>
+    </section>
+
+    <?php if ($messages === null): ?>
+        <p class="notice notice-err server-down" role="alert">De server is niet bereikbaar, dus je berichten kunnen niet worden geladen. ClipCloud probeert het automatisch opnieuw.</p>
+    <?php endif; ?>
+</main>
+
+<dialog id="pairDialog" class="pair-dialog" aria-labelledby="pairTitle">
+    <form method="dialog" class="dialog-close"><button class="btn btn-quiet btn-small" aria-label="Sluiten">Sluiten</button></form>
+    <h2 id="pairTitle">Apparaat koppelen</h2>
+    <p>Scan de QR-code met je andere apparaat, of open ClipCloud daar en vul deze code in.</p>
+    <div class="pair-qr" id="pairQr"></div>
+    <p class="pair-code" id="pairCodeText" aria-live="polite">······</p>
+    <p class="hint-text" id="pairExpires"></p>
+    <hr>
+    <button class="btn btn-quiet btn-small btn-danger" id="unpairButton" type="button">Dit apparaat ontkoppelen</button>
+</dialog>
+
+<noscript><p class="notice notice-err">ClipCloud heeft JavaScript nodig om je berichten te tonen.</p></noscript>
 
 <script>
-    const messageInput = document.getElementById('messageInput');
-    const charCount = document.getElementById('charCount');
-
-    // Tekenteller
-    messageInput.addEventListener('input', function() {
-        const count = this.value.length;
-        charCount.textContent = count;
-
-        if (count > 500) {
-            charCount.style.color = 'red';
-        } else {
-            charCount.style.color = '#888';
-        }
-    });
-
-    // Initialiseer teller
-    charCount.textContent = messageInput.value.length;
-    if (messageInput.value.length > 500) {
-        charCount.style.color = 'red';
-    }
-
-    // Toon volgende knop na succes (voor als PHP uitgeschakeld is)
-    <?php if ($showNextButton): ?>
-        document.getElementById('nextButton').style.display = 'inline-block';
-    <?php endif; ?>
+    window.CLIPCLOUD = {
+        messages: <?= json_encode($messages ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?>,
+        max: 10,
+        sent: <?= isset($_GET['sent']) ? 'true' : 'false' ?>
+    };
 </script>
+<script src="qrcode.js"></script>
+<script src="app.js"></script>
+<?php endif; ?>
 </body>
 </html>
