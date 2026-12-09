@@ -96,6 +96,25 @@ code {
     margin: 0 auto;
 }
 
+.top-left {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.back {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.9rem;
+    padding: 6px 8px;
+    margin-left: -8px;
+    border-radius: 8px;
+    white-space: nowrap;
+}
+
+.back:hover, .back:focus-visible { color: var(--ink); background: var(--surface); }
+
 .brand {
     display: inline-flex;
     align-items: center;

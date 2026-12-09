@@ -43,10 +43,15 @@ $messages = $paired ? cc_messages() : null;
 <body>
 
 <header class="top">
-    <a class="brand" href="./">
-        <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7Z"/></svg>
-        ClipCloud
-    </a>
+    <div class="top-left">
+        <?php if (cc_behind_portal()): ?>
+            <a class="back" href="/" title="Terug naar het portaal">&larr; Invictus</a>
+        <?php endif; ?>
+        <a class="brand" href="./">
+            <svg class="brand-mark" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 18 8.5a4 4 0 0 1-.5 9.5H7Z"/></svg>
+            ClipCloud
+        </a>
+    </div>
     <?php if ($paired): ?>
         <button class="btn btn-quiet btn-small" id="pairOpen" type="button">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg>

@@ -155,6 +155,12 @@ function cc_try_pair(string $code): string {
     return cc_locked_for() > 0 ? 'locked' : 'wrong';
 }
 
+/** Draait ClipCloud in een submap (bijv. /clipcloud/ achter het Invictus-portaal)? */
+function cc_behind_portal(): bool {
+    $dir = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '/');
+    return $dir !== '';
+}
+
 /** Basisadres van deze site, voor de koppel-link in de QR-code. */
 function cc_base_url(): string {
     $scheme = cc_is_https() ? 'https' : 'http';
