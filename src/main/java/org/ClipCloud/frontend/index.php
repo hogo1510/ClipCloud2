@@ -97,12 +97,17 @@ $messages = $paired ? cc_messages() : null;
         <h2 id="composeTitle" class="visually-hidden">Nieuw bericht</h2>
         <form method="POST" action="./" id="sendForm" class="compose-form">
             <textarea name="message" id="messageInput" aria-label="Bericht"
-                      placeholder="Plak een tekst, link of code…" autocomplete="off" spellcheck="false"></textarea>
+                      placeholder="Plak een tekst, link, code of foto…" autocomplete="off" spellcheck="false"></textarea>
             <div class="compose-bar">
                 <button type="button" class="btn btn-quiet btn-small" id="pasteButton" hidden>
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>
                     Plakken uit klembord
                 </button>
+                <button type="button" class="btn btn-quiet btn-small" id="fileButton" hidden>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>
+                    Foto of bestand
+                </button>
+                <input type="file" id="fileInput" hidden>
                 <span class="char-count" id="charCount" aria-live="polite"></span>
             </div>
             <button type="submit" class="btn btn-primary btn-send" id="sendButton">Plaats bericht</button>

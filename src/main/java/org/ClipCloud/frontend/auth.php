@@ -193,3 +193,43 @@ function cc_messages(): ?array {
 function cc_send(string $text): bool {
     return cc_backend('/post', 'POST', $text) !== false;
 }
+
+/* ---------- bestanden ---------- */
+
+const CC_MAX_FILE = 10 * 1024 * 1024; // gelijk aan Save2File.MAX_BESTAND
+
+/** Afbeeldingen die de browser veilig in de pagina mag tonen (geen SVG: dat kan code bevatten). */
+const CC_INLINE_TYPES = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif'];
+
+/** Types die nooit met hun echte type worden uitgeleverd, omdat een browser ze als pagina kan uitvoeren. */
+const CC_RISKY_TYPES = ['text/html', 'image/svg+xml', 'application/xhtml+xml', 'text/xml',
+                        'application/xml', 'text/javascript', 'application/javascript'];
+
+/** Stuurt een geüpload bestand naar de backend. */
+function cc_send_file(string $path, string $name, string $mime): bool {
+    $data = @file_get_contents($path);
+    if ($data === false) {
+        return false;
+    }
+    $url = cc_backend_url() . '/upload?' . http_build_query(['name' => $name, 'mime' => $mime]);
+    $ctx = stream_context_create(['http' => [
+        'method'        => 'POST',
+        'header'        => "Content-Type: application/octet-stream\r\n",
+        'content'       => $data,
+        'ignore_errors' => true,
+        'timeout'       => 30,
+    ]]);
+    $res = @file_get_contents($url, false, $ctx);
+    return $res !== false && cc_status($http_response_header ?? []) === 200;
+}
+
+/** De bytes van bestand-bericht $id, of null. */
+function cc_file(int $id): ?string {
+    $ctx = stream_context_create(['http' => ['ignore_errors' => true, 'timeout' => 30]]);
+    $data = @file_get_contents(cc_backend_url() . '/file?id=' . $id, false, $ctx);
+    return ($data !== false && cc_status($http_response_header ?? []) === 200) ? $data : null;
+}
+
+function cc_status(array $headers): int {
+    return preg_match('#^HTTP/\S+\s+(\d{3})#', $headers[0] ?? '', $m) ? (int) $m[1] : 0;
+}

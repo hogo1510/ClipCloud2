@@ -10,6 +10,8 @@ Iedereen heeft het wel eens gehad: je hebt een stuk tekst of een link op je tele
 2. Op je pc verschijnt het bericht vanzelf bovenaan, zonder te verversen. Klik op **Kopieer** of druk op **C**.
 3. Daaronder staat de **geschiedenis** met je vorige berichten.
 
+**Foto's en kleine bestanden** (tot 10 MB): kies **Foto of bestand**, plak een afbeelding met Ctrl/Cmd+V in het tekstvak, of sleep een bestand erop. Foto's (jpg, png, gif, webp, avif) krijgen een voorbeeld met **Kopieer foto**, **Download** en (op de telefoon) **Delen**, bijvoorbeeld om de foto in je fotobibliotheek te bewaren. Andere bestanden kun je downloaden.
+
 ClipCloud bewaart altijd de **laatste 10 berichten**. De teller ("4 van 10") laat zien hoe vol het is. Als het vol is, wordt het oudste bericht vervaagd getoond: dat verdwijnt bij je volgende bericht.
 
 ClipCloud herkent wat je stuurt: **links** zijn klikbaar, **codes** (zoals `482913` of `4K7-ZQ2`) staan groot in een monospace-letter, zodat je een 0 en een O niet verwart, en gewone **tekst** blijft gewone tekst.
@@ -44,6 +46,8 @@ Elk bericht is een eigen JSON-bestand:
 {"id": 12, "content": "https://example.com", "timestamp": 1796120710}
 ```
 
+Een bestand (foto) heeft `"type": "file"` plus `name`, `mime` en `size`; de inhoud staat ernaast in `id % 10`.bin (bijv. `3.bin` bij `3.json`). Komt er later een tekstbericht in dat vakje, dan wordt het oude `.bin` verwijderd. Zo staan er nooit meer dan 10 bestanden van maximaal 10 MB.
+
 Elk bericht krijgt een oplopend `id` en wordt opgeslagen in `id % 10`. Bericht 10 overschrijft dus `0.json`, bericht 11 overschrijft `1.json`, enzovoort. Bestanden worden eerst naar een `.tmp`-bestand geschreven en daarna hernoemd, zodat een bericht nooit half wordt opgeslagen.
 
 De map is standaard `src/main/java/org/ClipCloud/berichten/`. Met de env var `DATA_DIR` kies je een andere map.
@@ -56,6 +60,8 @@ Java-backend (alleen intern bereikbaar, zonder koppeling):
 |---------|---------|-----|
 | `POST`  | `/post` | Body (platte tekst) wordt opgeslagen als nieuw bericht |
 | `GET`   | `/get`  | JSON-array met de laatste 10 berichten, nieuwste eerst |
+| `POST`  | `/upload?name=…&mime=…` | Body (ruwe bytes, max. 10 MB) wordt opgeslagen als bestand-bericht |
+| `GET`   | `/file?id=N` | Ruwe bytes van bestand-bericht `N`; 404 als het er niet (meer) is |
 
 PHP-API voor de pagina (alleen voor gekoppelde apparaten):
 
@@ -63,6 +69,8 @@ PHP-API voor de pagina (alleen voor gekoppelde apparaten):
 |---------|------------------------------|-----|
 | `GET`   | `api.php?action=list`        | Laatste berichten (de pagina vraagt dit elke 3 seconden op) |
 | `POST`  | `api.php?action=send`        | Nieuw bericht (`message`) |
+| `POST`  | `api.php?action=upload`      | Nieuw bestand (`file`, multipart); het type wordt op de server bepaald |
+| `GET`   | `api.php?action=file&id=N`   | Bestand ophalen (`&download=1` = altijd downloaden) |
 | `GET`   | `api.php?action=pair-code`   | Huidige koppelcode + link voor de QR-code |
 | `POST`  | `api.php?action=unpair`      | Dit apparaat ontkoppelen |
 

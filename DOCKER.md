@@ -48,6 +48,7 @@ docker compose logs -f backend
 - **De backend zelf heeft geen koppeling.** Laat poort 8000 dus intern (zoals nu): alleen de frontend mag hem bereiken.
 
 - **Maximaal 10 berichten**: elk bericht is een eigen bestand (`0.json` t/m `9.json`); het elfde overschrijft het oudste.
+- **Foto's/bestanden**: max. 10 MB, als `N.bin` naast `N.json`. De PHP-limiet staat in `docker/frontend.Dockerfile` (`upload_max_filesize`). Alleen gewone afbeeldingen worden in de pagina getoond; al het andere (ook SVG en HTML) wordt altijd als download uitgeleverd, met `nosniff` en een `sandbox`-CSP.
 - **Oude bestanden** (`0000.json`, `0001.json`, … uit de vorige versie) worden genegeerd en kun je uit het volume verwijderen.
 - **Bestanden in de datamap zijn eigendom van root**, omdat de container als root draait.
 - **Na een codewijziging opnieuw bouwen** met `docker compose up -d --build` in `~/services/infra/clipcloud`.

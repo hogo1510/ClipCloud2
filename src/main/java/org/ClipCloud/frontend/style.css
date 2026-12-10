@@ -477,3 +477,54 @@ textarea:focus {
     .latest-card.is-new { animation: none; }
     .btn { transition: none; }
 }
+
+/* ================= foto's en bestanden ================= */
+
+.compose.is-dragging textarea {
+    border-color: var(--accent);
+    border-style: dashed;
+    background: var(--accent-soft);
+}
+
+.latest-card .content-image {
+    max-height: none;
+    overflow: visible;
+    margin-bottom: 8px;
+}
+.content-image img {
+    display: block;
+    max-width: 100%;
+    max-height: 55vh;
+    border-radius: var(--r-md);
+    border: 1px solid var(--line);
+    background: var(--surface);
+}
+.file-caption {
+    color: var(--muted);
+    font-size: 0.85rem;
+    margin-bottom: 16px;
+    overflow-wrap: anywhere;
+}
+
+.content-file {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--r-md);
+    background: var(--surface);
+}
+.file-name { font-weight: 600; overflow-wrap: anywhere; }
+.file-size { color: var(--muted); font-size: 0.85rem; }
+
+.actions .btn-download { flex: 1 1 100%; min-height: 52px; font-size: 1.05rem; }
+
+/* in de geschiedenis: kleine voorbeeldjes */
+.history-item .content-image img {
+    width: 72px;
+    height: 72px;
+    object-fit: cover;
+    max-height: none;
+}
+.history-item .content-file { padding: 0; border: 0; background: none; }
