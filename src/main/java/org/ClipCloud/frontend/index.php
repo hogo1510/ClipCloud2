@@ -33,7 +33,8 @@ $messages = $paired ? cc_messages() : null;
 <html lang="nl">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=0.88, maximum-scale=0.88, viewport-fit=cover">
+  <!-- Telefoon: alles 12% kleiner (0.88). maximum-scale voorkomt inzoomen bij velden; knijpen blijft werken. Computers negeren dit. -->
     <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0F1216" media="(prefers-color-scheme: dark)">
     <meta name="referrer" content="no-referrer">
