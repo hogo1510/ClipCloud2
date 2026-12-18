@@ -39,7 +39,7 @@ $messages = $paired ? cc_messages() : null;
     <meta name="theme-color" content="#0F1216" media="(prefers-color-scheme: dark)">
     <meta name="referrer" content="no-referrer">
     <title>ClipCloud</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=<?= filemtime(__DIR__ . '/style.css') ?>">
 </head>
 <body>
 

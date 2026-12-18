@@ -18,7 +18,8 @@
 
     --r-lg: 16px;
     --r-md: 10px;
-    --header-h: 60px;
+    /* iPhone: de pagina loopt door tot onder de klok, dus de kop schuift mee omlaag */
+    --header-h: calc(60px + env(safe-area-inset-top, 0px));
     color-scheme: light;
 }
 
@@ -91,7 +92,7 @@ code {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    padding: 0 16px;
+    padding: env(safe-area-inset-top, 0px) max(16px, env(safe-area-inset-right, 0px)) 0 max(16px, env(safe-area-inset-left, 0px));
     max-width: 1200px;
     margin: 0 auto;
 }
@@ -199,7 +200,7 @@ kbd {
         "latest"
         "history";
     gap: 32px;
-    padding: 0 16px 48px;
+    padding: 0 max(16px, env(safe-area-inset-right, 0px)) calc(48px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
     max-width: 1200px;
     margin: 0 auto;
 }
@@ -449,7 +450,7 @@ textarea:focus {
 /* ================= pc: het laatste bericht is de held ================= */
 
 @media (min-width: 900px) {
-    :root { --header-h: 72px; }
+    :root { --header-h: calc(72px + env(safe-area-inset-top, 0px)); }
     .top { padding: 0 32px; }
 
     .layout {
